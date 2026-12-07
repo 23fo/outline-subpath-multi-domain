@@ -16,11 +16,13 @@ import {
 } from "class-validator";
 import { uniq } from "es-toolkit/compat";
 import { languages } from "@shared/i18n";
+import { parseAppUrls } from "@shared/utils/appUrls";
 import { Day, Hour } from "@shared/utils/time";
 import {
   CannotUseWith,
   CannotUseWithout,
   CannotUseWithAny,
+  IsAppUrlList,
   IsInCaseInsensitive,
   IsDatabaseUrl,
   IsMailboxAddress,
@@ -247,7 +249,9 @@ export class Environment {
   );
 
   /**
-   * The fully qualified, external facing domain name of the server.
+   * The primary fully qualified, external facing URL of the server.
+   * Accepts a comma-separated list in the URL environment variable (the first
+   * entry is the primary canonical URL; all entries must share the same path).
    * If not set, will be derived from HEROKU_APP_NAME for Heroku deployments.
    */
   @Public
@@ -257,12 +261,22 @@ export class Environment {
     require_protocol: true,
     require_tld: false,
   })
-  public URL = (
-    environment.URL ??
-    (environment.HEROKU_APP_NAME
-      ? `https://${environment.HEROKU_APP_NAME}.herokuapp.com`
-      : "")
-  ).replace(/\/$/, "");
+  public get URL(): string {
+    return this.getConfiguredUrls()[0] ?? "";
+  }
+
+  public set URL(value: string) {
+    this.configuredUrls = parseAppUrls(value);
+  }
+
+  /**
+   * All configured external-facing application URLs, with the primary URL
+   * first. All entries must share the same base path.
+   */
+  @IsAppUrlList()
+  public get URLS(): string[] {
+    return this.getConfiguredUrls();
+  }
 
   /**
    * The path under which the application is served, derived from the path
@@ -272,7 +286,7 @@ export class Environment {
    * @returns the application base path.
    */
   public get basePath(): string {
-    return new URL(this.URL).pathname.replace(/\/+$/, "");
+    return this.URL ? new URL(this.URL).pathname.replace(/\/+$/, "") : "";
   }
 
   /**
@@ -982,6 +996,21 @@ export class Environment {
   }
 
   /**
+   * Returns the collaboration WebSocket base URL for the given application URL.
+   * Uses the explicitly configured COLLABORATION_URL if set; otherwise derives
+   * ws(s):// from the provided application URL.
+   *
+   * @param appUrl the active application URL.
+   * @returns the collaboration WebSocket base URL.
+   */
+  public getCollaborationUrl(appUrl: string = this.URL): string {
+    const base = environment.COLLABORATION_URL
+      ? this.COLLABORATION_URL
+      : appUrl;
+    return base.replace(/\/$/, "").replace(/^http/, "ws");
+  }
+
+  /**
    * Returns the port that the Vite development server listens on.
    */
   public get vitePort() {
@@ -1044,6 +1073,20 @@ export class Environment {
     } catch (_err) {
       return undefined;
     }
+  }
+
+  private configuredUrls?: string[];
+
+  private getConfiguredUrls(): string[] {
+    if (!this.configuredUrls) {
+      this.configuredUrls = parseAppUrls(
+        environment.URL ??
+          (environment.HEROKU_APP_NAME
+            ? `https://${environment.HEROKU_APP_NAME}.herokuapp.com`
+            : "")
+      );
+    }
+    return this.configuredUrls;
   }
 }
 

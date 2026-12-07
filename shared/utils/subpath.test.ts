@@ -125,6 +125,14 @@ describe("subpath", () => {
     expect(withBasePath("/api/auth.info")).toBe("/api/auth.info");
   });
 
+  it("parses the base path from the first URL in a comma-separated list", () => {
+    delete env.BASE_PATH;
+    env.URL =
+      "https://pub.example.com/apps/knowledge,http://10.0.0.5:3000/apps/knowledge";
+
+    expect(getBasePath()).toBe("/apps/knowledge");
+  });
+
   it("matches paths with or without the base path prefix", () => {
     const pattern = createPathMatchPattern(
       "/api/attachments.redirect?id=123",

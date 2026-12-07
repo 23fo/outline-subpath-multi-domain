@@ -21,6 +21,7 @@ import type { User } from "@server/models";
 import type { AuthenticationResult } from "@server/types";
 import {
   StateStore,
+  authenticateWithOAuth,
   getTeamFromContext,
   getClientFromOAuthState,
   getUserFromOAuthState,
@@ -235,7 +236,7 @@ if (env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET) {
   router.get(
     config.id,
     startOAuthFlow,
-    passport.authenticate(config.id, {
+    authenticateWithOAuth(config.id, {
       scope,
     })
   );

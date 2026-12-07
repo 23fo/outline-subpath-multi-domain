@@ -121,6 +121,12 @@ export type IntegrationSettings<T> = T extends IntegrationType.Embed
 
 /** Environment values that the server exposes to the client. */
 export type PublicEnv = {
+  /** Active application URL for the current request entry point. */
+  URL?: string;
+  /** All configured external-facing application URLs. */
+  URLS?: string[];
+  /** Collaboration websocket base URL for the current request entry point. */
+  COLLABORATION_URL?: string;
   /** ID of the share mounted at the root of a custom domain, if any. */
   ROOT_SHARE_ID?: string;
   /** Path under which the app is served, e.g. "/outline". Empty when at root. */

@@ -1,5 +1,5 @@
 import { trim } from "es-toolkit/compat";
-import env from "../env";
+import { getAppUrl } from "./appUrls";
 
 type Domain = {
   teamSubdomain: string;
@@ -36,7 +36,7 @@ function normalizeUrl(url: string) {
 // The base domain is where root cookies are set in hosted mode
 // It's also appended to a team's hosted subdomain to form their app URL
 export function getBaseDomain() {
-  const normalEnvUrl = normalizeUrl(env.URL);
+  const normalEnvUrl = normalizeUrl(getAppUrl());
   const tokens = normalEnvUrl.split(".");
 
   // remove reserved subdomains like "app"
@@ -69,7 +69,7 @@ export function parseDomain(url: string): Domain {
   // the host must be the base domain, or end with it on a label boundary,
   // otherwise it is a custom domain
   if (host !== baseDomain && !host.endsWith(suffix)) {
-    return { teamSubdomain: "", host, port: undefined, custom: true };
+    return { teamSubdomain: "", host, port, custom: true };
   }
 
   // we consider anything in front of the baseUrl to be the subdomain

@@ -17,6 +17,7 @@ import subpathRedirect from "@server/middlewares/subpathRedirect";
 import { userAgent } from "@server/middlewares/userAgent";
 import { ShutdownHelper, ShutdownOrder } from "@server/utils/ShutdownHelper";
 import { initI18n } from "@server/utils/i18n";
+import { matchConfiguredAppUrl } from "@server/utils/requestUrl";
 import routes from "../routes";
 import api from "../routes/api";
 import auth from "../routes/auth";
@@ -53,10 +54,15 @@ export default function init(app: Koa = new Koa(), server?: Server) {
             if (httpsResolver(ctx)) {
               return true;
             }
+
             // Only honor X-Forwarded-Proto when proxy headers are trusted
-            return env.PROXY_HEADERS_TRUSTED
-              ? xForwardedProtoResolver(ctx)
-              : false;
+            if (env.PROXY_HEADERS_TRUSTED && xForwardedProtoResolver(ctx)) {
+              return true;
+            }
+
+            // Allow plain HTTP when the request matches an explicit http://
+            // entry configured in URL.
+            return !!matchConfiguredAppUrl(ctx)?.startsWith("http://");
           },
         })
       );

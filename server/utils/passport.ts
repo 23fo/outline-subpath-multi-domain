@@ -3,7 +3,7 @@ import { addMinutes, subMinutes } from "date-fns";
 import { HttpsProxyAgent } from "https-proxy-agent";
 import type { JwtPayload } from "jsonwebtoken";
 import type { Context, Next } from "koa";
-import type { Strategy } from "@outlinewiki/koa-passport";
+import passport, { type Strategy } from "@outlinewiki/koa-passport";
 import type { StateStoreStoreCallback } from "passport-oauth2";
 import type { Primitive } from "utility-types";
 import { errToString, toError } from "@shared/utils/error";
@@ -19,6 +19,7 @@ import { hash, safeEqual } from "./crypto";
 import fetch from "./fetch";
 import { getUserForJWT } from "./jwt";
 import { parseUserInfoResponse } from "./oauth";
+import { getRequestAppUrl } from "./requestUrl";
 import {
   hashOAuthStateNonce,
   signOAuthIntent,
@@ -39,6 +40,42 @@ const OAUTH_CSRF_COOKIE = "oauth_csrf";
 const OAUTH_INTENT_PREFIX = "oauth:intent:";
 const OAUTH_INTENT_TTL_SECONDS = 10 * 60;
 const ACTOR_SESSION_HASH_KEYLEN = 64;
+
+/**
+ * Returns the OAuth callback URL for a provider, anchored to the current
+ * trusted application URL for self-hosted multi-domain deployments and to the
+ * canonical apex URL for cloud-hosted deployments.
+ *
+ * @param ctx the Koa request context.
+ * @param providerName the authentication provider identifier.
+ * @returns the absolute OAuth callback URL.
+ */
+export function getOAuthCallbackUrl(
+  ctx: Context,
+  providerName: string
+): string {
+  const baseUrl = env.isCloudHosted ? env.URL : getRequestAppUrl(ctx);
+  return `${baseUrl}/auth/${providerName}.callback`;
+}
+
+/**
+ * Starts a Passport OAuth authentication flow using a request-scoped callback
+ * URL on self-hosted deployments.
+ *
+ * @param providerName the Passport strategy name.
+ * @param options additional Passport authenticate options.
+ * @returns Koa middleware that delegates to `passport.authenticate`.
+ */
+export function authenticateWithOAuth(
+  providerName: string,
+  options?: passport.AuthenticateOptions
+) {
+  return (ctx: Context, next: Next) =>
+    passport.authenticate(providerName, {
+      ...options,
+      callbackURL: getOAuthCallbackUrl(ctx, providerName),
+    })(ctx, next);
+}
 
 /**
  * Middleware for OAuth start routes that bridges cookie scopes between custom

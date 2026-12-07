@@ -14,6 +14,8 @@ if (!window.env) {
 const env: Record<string, any> & {
   /** Path under which the app is served, e.g. "/outline". Empty when at root. */
   BASE_PATH: string;
+  /** All configured external-facing application URLs. */
+  URLS?: string[];
   isDevelopment: boolean;
   isTest: boolean;
   isProduction: boolean;

@@ -1,6 +1,8 @@
 import type MarkdownIt from "markdown-it";
 import type Token from "markdown-it/lib/token.mjs";
 import env from "../../env";
+import { getAppUrls } from "../../utils/appUrls";
+import { withoutBasePath } from "../../utils/subpath";
 
 function isParagraph(token: Token) {
   return token.type === "paragraph_open";
@@ -20,19 +22,21 @@ function isLinkClose(token: Token) {
 
 function isAttachment(token: Token) {
   const href = token.attrGet("href");
-  if (href?.includes("display=link")) {
+  if (!href || href.includes("display=link")) {
     return false;
   }
+
+  const normalizedHref = withoutBasePath(href);
 
   return (
     // internal
     // external (public share are pre-signed and this is a reasonable way of detecting them)
-    href?.startsWith("/api/attachments.redirect") ||
-    href?.startsWith("/api/files.get") ||
-    href?.startsWith(`${env.URL}/api/files.get`) ||
-    ((href?.startsWith(env.AWS_S3_UPLOAD_BUCKET_URL) ||
-      href?.startsWith(env.AWS_S3_ACCELERATE_URL)) &&
-      href?.includes("X-Amz-Signature"))
+    normalizedHref.startsWith("/api/attachments.redirect") ||
+    normalizedHref.startsWith("/api/files.get") ||
+    getAppUrls().some((url) => href.startsWith(`${url}/api/files.get`)) ||
+    ((href.startsWith(env.AWS_S3_UPLOAD_BUCKET_URL) ||
+      href.startsWith(env.AWS_S3_ACCELERATE_URL)) &&
+      href.includes("X-Amz-Signature"))
   );
 }
 

@@ -10,9 +10,16 @@ export default function present(
     analytics?: Integration<IntegrationType.Analytics>[];
     rootShareId?: string | null;
     isShare?: boolean;
+    url?: string;
   } = {}
 ): PublicEnv {
+  const activeUrl = options.url || env.URL;
+
   return {
+    ...env.public,
+    URL: activeUrl,
+    URLS: env.URLS,
+    COLLABORATION_URL: env.getCollaborationUrl(activeUrl),
     ROOT_SHARE_ID: options.rootShareId || undefined,
     isShare: options.isShare || undefined,
     BASE_PATH: env.basePath,
@@ -20,6 +27,5 @@ export default function present(
       service: integration?.service,
       settings: integration?.settings,
     })),
-    ...env.public,
   };
 }

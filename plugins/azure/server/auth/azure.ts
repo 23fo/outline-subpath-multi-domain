@@ -13,6 +13,7 @@ import type { User } from "@server/models";
 import type { AuthenticationResult } from "@server/types";
 import {
   StateStore,
+  authenticateWithOAuth,
   request,
   getTeamFromContext,
   getClientFromOAuthState,
@@ -176,7 +177,7 @@ if (env.AZURE_CLIENT_ID && env.AZURE_CLIENT_SECRET) {
   router.get(
     config.id,
     startOAuthFlow,
-    passport.authenticate(config.id, { prompt: "select_account" })
+    authenticateWithOAuth(config.id, { prompt: "select_account" })
   );
   router.get(`${config.id}.callback`, passportMiddleware(config.id));
 }

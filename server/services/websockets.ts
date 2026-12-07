@@ -17,6 +17,7 @@ import { rejectUpgrade } from "@server/onupgrade";
 import Redis from "@server/storage/redis";
 import { ShutdownHelper, ShutdownOrder } from "@server/utils/ShutdownHelper";
 import { getUserForJWT } from "@server/utils/jwt";
+import { isAllowedOrigin } from "@server/utils/requestUrl";
 import { websocketQueue } from "../queues";
 import WebsocketsProcessor from "../queues/processors/WebsocketsProcessor";
 
@@ -32,7 +33,6 @@ export default function init(
   serviceNames: string[]
 ) {
   const path = `${env.basePath}/realtime`;
-  const appOrigin = new URL(env.URL).origin;
 
   // Websockets for events and non-collaborative documents
   const io = new IO.Server(server, {
@@ -43,7 +43,10 @@ export default function init(
     pingTimeout: 30000,
     cors: {
       // Included for completeness, though CORS does not apply to websocket transport.
-      origin: env.isCloudHosted ? "*" : appOrigin,
+      origin: env.isCloudHosted
+        ? "*"
+        : (origin, callback) =>
+            callback(null, !origin || isAllowedOrigin(origin)),
       methods: ["GET", "POST"],
     },
   });
@@ -65,9 +68,10 @@ export default function init(
     "upgrade",
     function (req: IncomingMessage, socket: Duplex, head: Buffer) {
       if (req.url?.startsWith(path) && ioHandleUpgrade) {
-        // For on-premise deployments, ensure the websocket origin matches the deployed URL.
-        // In cloud-hosted we support any origin for custom domains.
-        if (!env.isCloudHosted && req.headers.origin !== appOrigin) {
+        // For on-premise deployments, ensure the websocket origin matches a
+        // configured entry URL. In cloud-hosted we support any origin for
+        // custom domains.
+        if (!env.isCloudHosted && !isAllowedOrigin(req.headers.origin)) {
           rejectUpgrade(socket);
           return;
         }

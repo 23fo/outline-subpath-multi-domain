@@ -44,7 +44,13 @@ export function initSentry(history: History) {
     environment: env.ENVIRONMENT,
     release: env.VERSION,
     tunnel: env.SENTRY_TUNNEL,
-    allowUrls: [env.URL, env.CDN_URL, env.COLLABORATION_URL],
+    allowUrls: [
+      ...(Array.isArray(env.URLS) && env.URLS.length > 0
+        ? env.URLS
+        : [env.URL]),
+      env.CDN_URL,
+      env.COLLABORATION_URL,
+    ],
     integrations: [Sentry.reactRouterV5BrowserTracingIntegration({ history })],
     ignoreSpans: [
       // Resource timing spans are emitted for every subresource of a pageload (scripts)

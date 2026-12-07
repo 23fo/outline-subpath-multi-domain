@@ -1,7 +1,7 @@
 import addressparser from "nodemailer/lib/addressparser";
 import type { ValidationArguments, ValidationOptions } from "class-validator";
 import { registerDecorator } from "class-validator";
-import { isEmail } from "validator";
+import { isEmail, isURL } from "validator";
 
 /**
  * Validates a PostgreSQL database connection URL, including support for
@@ -324,6 +324,80 @@ export function isMailboxAddress(value: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * Validates that a list of application URLs contains at least one valid
+ * http(s) URL and that all entries share the same normalized base path.
+ *
+ * @param urls the parsed application URLs to validate.
+ * @returns true if all URLs are valid and share the same base path.
+ */
+export function isAppUrlList(urls: string[]): boolean {
+  if (!Array.isArray(urls) || urls.length === 0) {
+    return false;
+  }
+
+  let expectedBasePath: string | undefined;
+
+  for (const entry of urls) {
+    if (
+      typeof entry !== "string" ||
+      !isURL(entry, {
+        protocols: ["http", "https"],
+        require_protocol: true,
+        require_tld: false,
+      })
+    ) {
+      return false;
+    }
+
+    let parsed: URL;
+    try {
+      parsed = new URL(entry);
+    } catch {
+      return false;
+    }
+
+    const basePath = parsed.pathname.replace(/\/+$/, "");
+    if (expectedBasePath === undefined) {
+      expectedBasePath = basePath;
+    } else if (basePath !== expectedBasePath) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+/**
+ * Decorator that validates a list of external-facing application URLs,
+ * ensuring every entry is a valid http(s) URL and shares the same base path.
+ *
+ * @param validationOptions additional validation options.
+ * @returns decorator function.
+ */
+export function IsAppUrlList(validationOptions?: ValidationOptions) {
+  return function (object: object, propertyName: string) {
+    registerDecorator({
+      name: "isAppUrlList",
+      target: object.constructor,
+      propertyName,
+      constraints: [],
+      options: validationOptions,
+      validator: {
+        validate(value: unknown) {
+          if (!Array.isArray(value)) {
+            return false;
+          }
+          return isAppUrlList(value);
+        },
+        defaultMessage() {
+          return `${propertyName} must contain valid http(s) URLs that all share the same path prefix`;
+        },
+      },
+    });
+  };
 }
 
 /**

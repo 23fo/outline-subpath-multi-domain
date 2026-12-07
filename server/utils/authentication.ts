@@ -15,6 +15,7 @@ import type { APIContext, AuthenticationResult } from "@server/types";
 import { AuthenticationType } from "@server/types";
 import { SessionsCookieHelper } from "./SessionsCookieHelper";
 import { clearCSRFCookie } from "./csrf";
+import { getTeamUrlForRequest } from "./requestUrl";
 
 /**
  * Finds the workspace to send a request for the app root domain to, when the
@@ -146,13 +147,15 @@ export async function signIn(
     SessionsCookieHelper.add(ctx, team, expires);
   }
 
+  const teamUrl = getTeamUrlForRequest(ctx, team);
+
   // If the authentication request originally came from the desktop app then we send the user
   // back to a screen in the web app that will immediately redirect to the desktop. The reason
   // to do this from the client is that if you redirect from the server then the browser ends up
   // stuck on the SSO screen.
   if (client === Client.Desktop) {
     const token = encodeURIComponent(user.getTransferToken(service));
-    ctx.redirect(`${team.url}/desktop-redirect?token=${token}`);
+    ctx.redirect(`${teamUrl}/desktop-redirect?token=${token}`);
     return;
   }
 
@@ -182,7 +185,7 @@ export async function signIn(
       });
 
       if (collection) {
-        ctx.redirect(`${team.url}${collection.path}`);
+        ctx.redirect(`${teamUrl}${collection.path}`);
         return;
       }
     }
@@ -202,8 +205,8 @@ export async function signIn(
 
     ctx.redirect(
       !hasViewedDocuments && collection
-        ? `${team.url}${collection.path}/recent`
-        : `${team.url}/home`
+        ? `${teamUrl}${collection.path}/recent`
+        : `${teamUrl}/home`
     );
   }
 }

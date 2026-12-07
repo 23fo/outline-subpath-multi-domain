@@ -221,6 +221,26 @@ describe("isInternalUrl", () => {
       )
     ).toBe(false);
   });
+
+  it("treats all configured entry URLs as internal on the server", () => {
+    if (typeof window !== "undefined") {
+      return;
+    }
+
+    env.BASE_PATH = "/apps/knowledge";
+    env.URL =
+      "https://pub.example.com/apps/knowledge,http://10.0.0.5:3000/apps/knowledge";
+
+    expect(
+      urlsUtils.isInternalUrl("https://pub.example.com/apps/knowledge/doc/a")
+    ).toBe(true);
+    expect(
+      urlsUtils.isInternalUrl("http://10.0.0.5:3000/apps/knowledge/doc/a")
+    ).toBe(true);
+    expect(
+      urlsUtils.isInternalUrl("https://other.example.com/apps/knowledge/doc/a")
+    ).toBe(false);
+  });
 });
 
 describe("signedUrlToAttachmentUrl", () => {
@@ -339,6 +359,17 @@ describe("addMissingUrlPort", () => {
     env.URL = "http://example.com:443";
     expect(urlsUtils.addMissingUrlPort("http://example.com/drafts")).toBe(
       "http://example.com:443/drafts"
+    );
+  });
+
+  it("should only add the matching entry port when multiple URLs are configured", () => {
+    env.URL = "https://pub.example.com:8443,https://alt.example.com";
+
+    expect(urlsUtils.addMissingUrlPort("https://pub.example.com/drafts")).toBe(
+      "https://pub.example.com:8443/drafts"
+    );
+    expect(urlsUtils.addMissingUrlPort("https://alt.example.com/drafts")).toBe(
+      "https://alt.example.com/drafts"
     );
   });
 });

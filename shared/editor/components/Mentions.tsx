@@ -25,6 +25,7 @@ import Text from "../../components/Text";
 import useStores from "../../hooks/useStores";
 import useShare from "../../hooks/useShare";
 import env from "../../env";
+import { getAppUrl } from "../../utils/appUrls";
 import theme from "../../styles/theme";
 import {
   MentionDisplay,
@@ -143,7 +144,7 @@ export const MentionDocument = observer(function MentionDocument_(
   // written to the node. The share id is always included, even for a root
   // share, so that the server can check access through the share.
   const unfurlUrl = isCard
-    ? `${env.URL}${shareId ? `/s/${shareId}` : ""}/doc/${modelId}${hash}`
+    ? `${getAppUrl()}${shareId ? `/s/${shareId}` : ""}/doc/${modelId}${hash}`
     : undefined;
 
   React.useEffect(() => {

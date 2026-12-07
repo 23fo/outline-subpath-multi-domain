@@ -3,6 +3,7 @@ import isURL from "validator/lib/isURL";
 import type { OAuthClientValidation } from "@shared/validations";
 import { isLoopbackUri, isPrivateUseSchemeUrl } from "@shared/utils/urls";
 import env from "@server/env";
+import { getRequestAppUrl } from "@server/utils/requestUrl";
 
 type ClientType = (typeof OAuthClientValidation.clientTypes)[number];
 
@@ -133,18 +134,18 @@ export class OAuthHelper {
 
   /**
    * Returns the URL that identifies this deployment as an OAuth issuer and
-   * resource server, including the application base path. Cloud-hosted deployments use the request origin so each
-   * team subdomain is its own issuer; self-hosted deployments use the
-   * configured URL so a reverse proxy that strips the port does not change it.
+   * resource server, including the application base path. Cloud-hosted
+   * deployments use the request origin so each team subdomain is its own
+   * issuer; self-hosted deployments resolve against the configured URLs so
+   * reverse proxies that strip ports do not alter it.
    *
    * @param ctx - the Koa request context.
-   * @returns the issuer URL, e.g. "https://app.getoutline.com".
+   * @returns the issuer URL, e.g. "https://app.getoutline.com/outline".
    */
   public static getIssuer(ctx: Context): string {
-    const origin = env.isCloudHosted
-      ? ctx.request.URL.origin
-      : new URL(env.URL).origin;
-    return `${origin}${env.basePath}`;
+    return env.isCloudHosted
+      ? `${ctx.request.URL.origin}${env.basePath}`
+      : getRequestAppUrl(ctx);
   }
 
   /**

@@ -5,7 +5,7 @@ import textBetween from "../editor/lib/textBetween";
 import type { ProsemirrorData } from "../types";
 import { hashString } from "./string";
 import { TextHelper } from "./TextHelper";
-import env from "../env";
+import { getAppUrl } from "./appUrls";
 import { findChildren } from "@shared/editor/queries/findChildren";
 import { isLightboxNode } from "@shared/editor/lib/Lightbox";
 import { EditorStyleHelper } from "@shared/editor/styles/EditorStyleHelper";
@@ -503,6 +503,7 @@ export class ProsemirrorHelper {
    */
   static attachmentsToAbsoluteUrls(data: ProsemirrorData): ProsemirrorData {
     const regex = new RegExp("^" + attachmentRedirectRegex.source);
+    const appUrl = getAppUrl();
 
     function replace(node: ProsemirrorData) {
       if (
@@ -510,19 +511,19 @@ export class ProsemirrorHelper {
         node.attrs?.src &&
         regex.test(node.attrs.src as string)
       ) {
-        node.attrs.src = env.URL + node.attrs.src;
+        node.attrs.src = appUrl + node.attrs.src;
       } else if (
         node.type === "video" &&
         node.attrs?.src &&
         regex.test(node.attrs.src as string)
       ) {
-        node.attrs.src = env.URL + node.attrs.src;
+        node.attrs.src = appUrl + node.attrs.src;
       } else if (
         node.type === "attachment" &&
         node.attrs?.href &&
         regex.test(node.attrs.href as string)
       ) {
-        node.attrs.href = env.URL + node.attrs.href;
+        node.attrs.href = appUrl + node.attrs.href;
       }
 
       if (node.content) {

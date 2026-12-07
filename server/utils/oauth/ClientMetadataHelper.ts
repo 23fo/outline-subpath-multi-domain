@@ -248,7 +248,7 @@ export class ClientMetadataHelper {
     }
 
     const storageHosts = [
-      env.URL,
+      ...env.URLS,
       env.CDN_URL,
       env.AWS_S3_UPLOAD_BUCKET_URL,
       env.AWS_S3_ACCELERATE_URL,

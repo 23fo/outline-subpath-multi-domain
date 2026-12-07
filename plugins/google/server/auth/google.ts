@@ -14,6 +14,7 @@ import { AuthenticationProvider, User } from "@server/models";
 import type { AuthenticationResult } from "@server/types";
 import {
   StateStore,
+  getOAuthCallbackUrl,
   getTeamFromContext,
   getClientFromOAuthState,
   getUserFromOAuthState,
@@ -188,6 +189,7 @@ if (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) {
       accessType: "offline",
       prompt: "select_account consent",
       scope: [...scopes, ...extraScopes],
+      callbackURL: getOAuthCallbackUrl(ctx, config.id),
     })(ctx, next);
   });
   router.get(`${config.id}.callback`, passportMiddleware(config.id));

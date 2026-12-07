@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { richExtensions } from "@shared/editor/nodes";
 import type { UnfurlResourceType, UnfurlResponse } from "@shared/types";
 import { withoutBasePath } from "@shared/utils/subpath";
+import { isInternalUrl } from "@shared/utils/urls";
 import Editor from "~/components/Editor";
 import Flex from "~/components/Flex";
 import ErrorBoundary from "../ErrorBoundary";
@@ -69,7 +70,7 @@ const HoverPreviewDocument = observer(
       </Card>
     );
 
-    if (parsedUrl.origin !== window.location.origin) {
+    if (!isInternalUrl(url)) {
       return (
         <Preview as="a" href={url}>
           {content}

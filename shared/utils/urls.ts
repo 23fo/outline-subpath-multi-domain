@@ -1,8 +1,8 @@
 import { escapeRegExp } from "es-toolkit/compat";
 import isUUID from "validator/lib/isUUID";
 import env from "../env";
+import { getAppUrl, getAppUrls } from "./appUrls";
 import { isBrowser } from "./browser";
-import { parseDomain } from "./domains";
 import {
   getAppPathname,
   getBasePath,
@@ -53,14 +53,31 @@ export function isInternalUrl(href: string) {
     return true;
   }
 
-  const outline = parseDomain(isBrowser ? window.location.href : env.URL);
-  const domain = parseDomain(href);
-  if (outline.host !== domain.host || outline.port !== domain.port) {
-    return false;
+  const configuredOrigins: string[] = [];
+  for (const appUrl of getAppUrls()) {
+    try {
+      configuredOrigins.push(new URL(appUrl).origin);
+    } catch (_err) {
+      // ignore invalid entries
+    }
   }
 
+  const internalOrigins = isBrowser
+    ? configuredOrigins.includes(window.location.origin)
+      ? configuredOrigins
+      : [window.location.origin]
+    : configuredOrigins;
+
   try {
-    return isPathInBasePath(new URL(href, env.URL).pathname);
+    const baseUrl = isBrowser ? window.location.href : getAppUrl();
+    const candidate = href.startsWith("//")
+      ? new URL(href, baseUrl || undefined)
+      : new URL(href);
+    if (!internalOrigins.includes(candidate.origin)) {
+      return false;
+    }
+
+    return isPathInBasePath(candidate.pathname);
   } catch (_err) {
     return false;
   }
@@ -104,7 +121,7 @@ export function isCollectionUrl(url: string) {
  */
 export function signedUrlToAttachmentUrl(url: string): string | undefined {
   try {
-    const parsed = new URL(url, isBrowser ? window.location.href : env.URL);
+    const parsed = new URL(url, isBrowser ? window.location.href : getAppUrl());
     const sig = parsed.searchParams.get("sig");
     if (
       !isInternalUrl(parsed.href) ||
@@ -443,28 +460,49 @@ export function getUrls(text: string) {
  * @returns the url with the port added, if one was missing.
  */
 export function addMissingUrlPort(url: string): string {
-  let port;
+  let parsed: URL;
   try {
-    port = new URL(env.URL).port;
+    parsed = new URL(url);
   } catch (_err) {
+    // Relative urls are resolved against the current origin and need no port.
     return url;
+  }
+
+  if (parsed.port) {
+    return url;
+  }
+
+  const configuredUrls = getAppUrls().flatMap((appUrl) => {
+    try {
+      return [new URL(appUrl)];
+    } catch (_err) {
+      return [];
+    }
+  });
+
+  if (configuredUrls.length === 0) {
+    return url;
+  }
+
+  let port: string | undefined;
+  if (configuredUrls.length === 1) {
+    port = configuredUrls[0].port;
+  } else {
+    const matching = configuredUrls.filter(
+      (entry) =>
+        entry.protocol === parsed.protocol && entry.hostname === parsed.hostname
+    );
+    if (matching.length === 1) {
+      port = matching[0].port;
+    }
   }
 
   if (!port) {
     return url;
   }
 
-  try {
-    const parsed = new URL(url);
-    if (parsed.port) {
-      return url;
-    }
-    parsed.port = port;
-    return parsed.toString();
-  } catch (_err) {
-    // Relative urls are resolved against the current origin and need no port.
-    return url;
-  }
+  parsed.port = port;
+  return parsed.toString();
 }
 
 /**

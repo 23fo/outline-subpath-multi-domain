@@ -17,6 +17,7 @@ import { signIn } from "@server/utils/authentication";
 import { getTokenFromCookie } from "@server/utils/csrf";
 import { getUserForEmailSigninToken } from "@server/utils/jwt";
 import { getTeamFromContext } from "@server/utils/passport";
+import { getTeamUrlForRequest } from "@server/utils/requestUrl";
 import * as T from "./schema";
 import { CSRF } from "@shared/constants";
 
@@ -62,13 +63,15 @@ router.post(
       return;
     }
 
+    const teamUrl = getTeamUrlForRequest(ctx, team);
+
     // If the user matches an email address associated with an SSO
     // provider then just forward them directly to that sign-in page
     if (user.authentications.length) {
       const authenticationProvider =
         user.authentications[0].authenticationProvider;
       ctx.body = {
-        redirect: `${team.url}/auth/${authenticationProvider?.name}`,
+        redirect: `${teamUrl}/auth/${authenticationProvider?.name}`,
       };
       return;
     }
@@ -84,7 +87,7 @@ router.post(
       to: user.email,
       language: user.language,
       token,
-      teamUrl: team.url,
+      teamUrl,
       client,
       verificationCode,
     }).schedule();

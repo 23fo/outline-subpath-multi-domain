@@ -12,6 +12,7 @@ import FileStorage from "@server/storage/files";
 import type { APIContext } from "@server/types";
 import parseAttachmentIds from "@server/utils/parseAttachmentIds";
 import parseImages from "@server/utils/parseImages";
+import { getAllowedOrigins } from "@server/utils/requestUrl";
 
 @trace()
 export class TextHelper {
@@ -43,12 +44,7 @@ export class TextHelper {
       },
     });
 
-    const origins = new Set<string>();
-    try {
-      origins.add(new URL(env.URL).origin);
-    } catch (_err) {
-      // Ignore invalid env.URL
-    }
+    const origins = new Set(getAllowedOrigins());
     if (baseUrl) {
       try {
         origins.add(new URL(baseUrl).origin);

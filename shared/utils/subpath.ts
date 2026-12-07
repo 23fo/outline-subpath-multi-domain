@@ -1,5 +1,6 @@
 import { escapeRegExp } from "es-toolkit/compat";
 import env from "../env";
+import { getAppUrl } from "./appUrls";
 
 /**
  * Returns the configured application base path without a trailing slash.
@@ -8,8 +9,9 @@ import env from "../env";
  * @returns the configured application base path.
  */
 export function getBasePath(): string {
+  const appUrl = getAppUrl();
   const path: string =
-    env.BASE_PATH ?? (env.URL ? new URL(env.URL).pathname : "");
+    env.BASE_PATH ?? (appUrl ? new URL(appUrl).pathname : "");
   return path.replace(/\/+$/, "");
 }
 
@@ -88,9 +90,10 @@ export function isPathInBasePath(
  * @returns the application-relative pathname, or undefined if the URL is invalid.
  */
 export function getAppPathname(url: string): string | undefined {
+  const baseUrl = getAppUrl() || "http://localhost";
   try {
     return isRootRelative(url)
-      ? new URL(url, env.URL).pathname
+      ? new URL(url, baseUrl).pathname
       : withoutBasePath(new URL(url).pathname);
   } catch (_err) {
     return undefined;

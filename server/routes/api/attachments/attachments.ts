@@ -27,6 +27,7 @@ import FileStorage from "@server/storage/files";
 import BaseStorage from "@server/storage/files/BaseStorage";
 import type { APIContext } from "@server/types";
 import { RateLimiterStrategy } from "@server/utils/RateLimiter";
+import { localizeAppUrl } from "@server/utils/requestUrl";
 import { assertIn } from "@server/validation";
 import * as T from "./schema";
 
@@ -348,7 +349,7 @@ const handleAttachmentsRedirect = async (
       "Cache-Control",
       `max-age=${BaseStorage.getSignedUrlMinimumLifetime()}, immutable`
     );
-    ctx.redirect(await attachment.signedUrl);
+    ctx.redirect(localizeAppUrl(await attachment.signedUrl, ctx));
   }
 };
 

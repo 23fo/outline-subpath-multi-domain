@@ -22,6 +22,7 @@ import { sequelize } from "@server/storage/database";
 import type { APIContext, AuthenticationResult } from "@server/types";
 import { verifyOAuthStateNonce } from "@server/utils/oauth";
 import {
+  authenticateWithOAuth,
   getClientFromOAuthState,
   getTeamFromContext,
   getUserFromOAuthState,
@@ -140,7 +141,7 @@ if (env.SLACK_CLIENT_ID && env.SLACK_CLIENT_SECRET) {
   strategy.name = providerName;
   passport.use(withProxyAgent(strategy));
 
-  router.get("slack", startOAuthFlow, passport.authenticate(providerName));
+  router.get("slack", startOAuthFlow, authenticateWithOAuth(providerName));
   router.get("slack.callback", passportMiddleware(providerName));
 
   router.get(

@@ -332,11 +332,24 @@ class Team extends ParanoidModel<
 
     try {
       const candidate = new URL(url);
+      if (!isPathInBasePath(candidate.pathname, env.basePath)) {
+        return false;
+      }
+
+      if (!env.isCloudHosted && !this.domain) {
+        return env.URLS.some((appUrl) => {
+          try {
+            return new URL(appUrl).origin === candidate.origin;
+          } catch (_err) {
+            return false;
+          }
+        });
+      }
+
       const teamUrl = new URL(this.url);
       return (
         candidate.hostname === teamUrl.hostname &&
-        candidate.port === teamUrl.port &&
-        isPathInBasePath(candidate.pathname, env.basePath)
+        candidate.port === teamUrl.port
       );
     } catch (_err) {
       return false;

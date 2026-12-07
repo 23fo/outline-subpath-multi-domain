@@ -244,4 +244,40 @@ describe("web service application base path", () => {
       "/apps/knowledge/api/users.list"
     );
   });
+
+  it("exposes the matched entry URL and collaboration URL for multi-domain requests", async () => {
+    env.URL = sharedEnv.URL =
+      "https://example.com/apps/knowledge,http://internal.local:3000/apps/knowledge";
+
+    const response = await server.get("/apps/knowledge/", {
+      headers: { Host: "internal.local:3000" },
+    });
+    const html = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(html).toContain('"URL":"http://internal.local:3000/apps/knowledge"');
+    expect(html).toContain(
+      '"COLLABORATION_URL":"ws://internal.local:3000/apps/knowledge"'
+    );
+    expect(html).toContain(
+      '"URLS":["https://example.com/apps/knowledge","http://internal.local:3000/apps/knowledge"]'
+    );
+  });
+
+  it("advertises the matched entry URL in OAuth discovery for multi-domain requests", async () => {
+    env.URL = sharedEnv.URL =
+      "https://example.com/apps/knowledge,http://internal.local:3000/apps/knowledge";
+
+    const metadata = await server.get(
+      "/.well-known/oauth-authorization-server/apps/knowledge",
+      {
+        headers: { Host: "internal.local:3000" },
+      }
+    );
+
+    expect(metadata.status).toBe(200);
+    expect((await metadata.json()).issuer).toBe(
+      "http://internal.local:3000/apps/knowledge"
+    );
+  });
 });

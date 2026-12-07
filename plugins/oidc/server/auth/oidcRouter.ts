@@ -18,6 +18,7 @@ import { LogoutTokenStore } from "@server/utils/LogoutTokenStore";
 import { clearAccessTokenCookie } from "@server/utils/authentication";
 import {
   StateStore,
+  authenticateWithOAuth,
   getTeamFromContext,
   getClientFromOAuthState,
   getUserFromOAuthState,
@@ -25,6 +26,7 @@ import {
   startOAuthFlow,
   withProxyAgent,
 } from "@server/utils/passport";
+import { matchConfiguredAppUrl } from "@server/utils/requestUrl";
 import config from "../../plugin.json";
 import env from "../env";
 import { OIDCStrategy } from "./OIDCStrategy";
@@ -241,7 +243,7 @@ export function createOIDCRouter(
     )
   );
 
-  router.get(config.id, startOAuthFlow, passport.authenticate(config.id));
+  router.get(config.id, startOAuthFlow, authenticateWithOAuth(config.id));
   router.register(
     `${config.id}.callback`,
     ["get", "post"],
@@ -269,7 +271,10 @@ export function createOIDCRouter(
       if (env.OIDC_CLIENT_ID) {
         url.searchParams.set("client_id", env.OIDC_CLIENT_ID);
       }
-      url.searchParams.set("post_logout_redirect_uri", env.URL);
+      url.searchParams.set(
+        "post_logout_redirect_uri",
+        env.isCloudHosted ? env.URL : (matchConfiguredAppUrl(ctx) ?? env.URL)
+      );
 
       return ctx.redirect(url.toString());
     } catch (err) {

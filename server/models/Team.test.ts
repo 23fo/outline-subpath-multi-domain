@@ -46,6 +46,22 @@ describe("Team", () => {
         false
       );
     });
+
+    it("accepts all configured entry URLs on self-hosted multi-domain deployments", () => {
+      env.URL =
+        "https://pub.example.com/apps/knowledge,http://10.0.0.5:3000/apps/knowledge";
+      const team = Team.build({});
+
+      expect(
+        team.isTeamUrl("https://pub.example.com/apps/knowledge/doc/test")
+      ).toBe(true);
+      expect(
+        team.isTeamUrl("http://10.0.0.5:3000/apps/knowledge/doc/test")
+      ).toBe(true);
+      expect(
+        team.isTeamUrl("https://other.example.com/apps/knowledge/doc/test")
+      ).toBe(false);
+    });
   });
 
   describe("findByDomain", () => {

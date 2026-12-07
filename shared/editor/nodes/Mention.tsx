@@ -11,7 +11,7 @@ import type { Command } from "prosemirror-state";
 import { NodeSelection, TextSelection } from "prosemirror-state";
 import type { Primitive } from "utility-types";
 import { v4 as uuidv4 } from "uuid";
-import env from "../../env";
+import { getAppUrl } from "../../utils/appUrls";
 import type { UnfurlResponse } from "../../types";
 import { t } from "i18next";
 import { AlignImageRightIcon, EmailIcon } from "outline-icons";
@@ -185,11 +185,11 @@ export default class Mention extends Node {
               node.attrs.type === MentionType.Date
               ? undefined
               : node.attrs.type === MentionType.Document
-                ? `${env.URL}/doc/${node.attrs.modelId}${
+                ? `${getAppUrl()}/doc/${node.attrs.modelId}${
                     node.attrs.anchorId ? `#${node.attrs.anchorId}` : ""
                   }`
                 : node.attrs.type === MentionType.Collection
-                  ? `${env.URL}/collection/${node.attrs.modelId}`
+                  ? `${getAppUrl()}/collection/${node.attrs.modelId}`
                   : node.attrs.href
           ),
           "data-type": node.attrs.type,

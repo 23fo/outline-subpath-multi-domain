@@ -14,6 +14,10 @@ import { verifyCSRFToken } from "@server/middlewares/csrf";
 import { clearCSRFCookie } from "@server/utils/csrf";
 import { getCookiePath } from "@shared/utils/subpath";
 import { getUserForJWT } from "@server/utils/jwt";
+import {
+  getRequestAppUrl,
+  getTeamUrlForRequest,
+} from "@server/utils/requestUrl";
 
 const app = new Koa<AppState, AppContext>();
 const router = new Router();
@@ -68,6 +72,9 @@ router.get("/redirect", async (ctx: AppContext) => {
     }),
   ]);
 
+  const teamUrl = team
+    ? getTeamUrlForRequest(ctx, team)
+    : getRequestAppUrl(ctx);
   const defaultCollectionId = team?.defaultCollectionId;
 
   if (defaultCollectionId) {
@@ -80,7 +87,7 @@ router.get("/redirect", async (ctx: AppContext) => {
     });
 
     if (collection) {
-      ctx.redirect(`${team.url}${collection.path}`);
+      ctx.redirect(`${teamUrl}${collection.path}`);
       return;
     }
   }
@@ -89,8 +96,8 @@ router.get("/redirect", async (ctx: AppContext) => {
 
   ctx.redirect(
     !hasViewedDocuments && collection
-      ? `${team?.url}${collection.path}/recent`
-      : `${team?.url}/home`
+      ? `${teamUrl}${collection.path}/recent`
+      : `${teamUrl}/home`
   );
 });
 

@@ -4,6 +4,7 @@ import helmet from "koa-helmet";
 import { asyncNoop } from "es-toolkit";
 import { uniq } from "es-toolkit/compat";
 import env from "@server/env";
+import { getAllowedOrigins } from "@server/utils/requestUrl";
 
 const getBucketOrigins = (): string[] => {
   if (env.AWS_S3_ACCELERATE_URL) {
@@ -93,11 +94,11 @@ export function allowFraming(ctx: Context) {
  */
 export default function createCSPMiddleware(options?: CSPOptions) {
   // Construct scripts CSP based on options in use
-  const origin = new URL(env.URL).origin;
+  const origins = getAllowedOrigins();
   const defaultSrc: string[] = ["'self'"];
   const scriptSrc: string[] = [];
   const styleSrc: string[] = ["'self'", "'unsafe-inline'"];
-  const objectSrc: string[] = [origin, "'self'"];
+  const objectSrc: string[] = [...origins, "'self'"];
 
   if (env.isCloudHosted) {
     scriptSrc.push("www.googletagmanager.com");
@@ -107,14 +108,18 @@ export default function createCSPMiddleware(options?: CSPOptions) {
 
   // Allow to load assets from Vite
   if (!env.isProduction) {
-    const viteUrl = new URL(origin);
-    viteUrl.port = String(env.vitePort);
-    scriptSrc.push(viteUrl.origin);
+    for (const origin of origins) {
+      const viteUrl = new URL(origin);
+      viteUrl.port = String(env.vitePort);
+      scriptSrc.push(viteUrl.origin);
+    }
     scriptSrc.push(`localhost:${env.vitePort}`);
   } else {
     // A source path must end in a slash to match everything beneath it, without
     // one it would only match the exact path of the application root.
-    scriptSrc.push(`${origin}${env.basePath}/`);
+    for (const origin of origins) {
+      scriptSrc.push(`${origin}${env.basePath}/`);
+    }
   }
 
   if (env.GOOGLE_ANALYTICS_ID) {

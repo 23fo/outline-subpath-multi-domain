@@ -10,7 +10,7 @@ import {
 } from "@modelcontextprotocol/server";
 import { toError } from "@shared/utils/error";
 import { TeamPreference } from "@shared/types";
-import env from "@server/env";
+import { getAllowedOrigins } from "@server/utils/requestUrl";
 import { NotFoundError } from "@server/errors";
 import Logger from "@server/logging/Logger";
 import { createMcpServer } from "@server/mcp";
@@ -95,7 +95,7 @@ async function validateOrigin(ctx: APIContext, next: Next) {
   const { user } = ctx.state.auth;
   const origin = ctx.get("origin");
   const allowedOrigins = [
-    new URL(env.URL).origin,
+    ...getAllowedOrigins(),
     new URL(user.team.url).origin,
   ];
   if (origin && !allowedOrigins.includes(origin)) {

@@ -5,6 +5,7 @@ import { withBasePath } from "@shared/utils/subpath";
 import env from "@server/env";
 import { Integration, type Team } from "@server/models";
 import { getSessionRedirectUrl } from "@server/utils/authentication";
+import { localizeAppUrl } from "@server/utils/requestUrl";
 import { SessionsCookieHelper } from "@server/utils/SessionsCookieHelper";
 import type { AppRenderOptions } from "./app";
 
@@ -59,10 +60,12 @@ export async function getWorkspaceRedirectUrl(
  * Returns the options used to render the app shell for a workspace.
  *
  * @param team the workspace for the request host, if any.
+ * @param ctx the request context, used to localize attachment URLs.
  * @returns the render options.
  */
 export async function getWorkspaceRenderOptions(
-  team: Team | null | undefined
+  team: Team | null | undefined,
+  ctx?: Context
 ): Promise<AppRenderOptions> {
   const analytics = await Integration.findAnalyticsIntegrationsForTeam(
     team?.id
@@ -72,14 +75,16 @@ export async function getWorkspaceRenderOptions(
     return { analytics };
   }
 
-  const avatarUrl = team.avatarUrl ? await team.publicAvatarUrl() : null;
+  const rawAvatarUrl = team.avatarUrl ? await team.publicAvatarUrl() : null;
+  const localizedAvatarUrl =
+    rawAvatarUrl && ctx ? localizeAppUrl(rawAvatarUrl, ctx) : rawAvatarUrl;
 
   return {
     analytics,
     title: team.name || undefined,
     description: team.description || undefined,
-    shortcutIcon: avatarUrl
-      ? withBasePath(avatarUrl, env.basePath) || undefined
+    shortcutIcon: localizedAvatarUrl
+      ? withBasePath(localizedAvatarUrl, env.basePath) || undefined
       : undefined,
   };
 }

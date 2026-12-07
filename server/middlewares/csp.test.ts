@@ -137,4 +137,13 @@ describe("csp middleware base path", () => {
     expect(policy).toContain("docs.example.com/static/");
     expect(policy).not.toContain("docs.example.com//static/");
   });
+
+  it("includes all configured entry origins in object-src", async () => {
+    const policy = await getScriptSrc(
+      "https://pub.example.com/outline,http://10.0.0.5:3000/outline"
+    );
+
+    expect(policy).toContain("https://pub.example.com");
+    expect(policy).toContain("http://10.0.0.5:3000");
+  });
 });

@@ -28,6 +28,7 @@ import { getTeamFromContext } from "@server/utils/passport";
 import prefetchTags from "@server/utils/prefetchTags";
 import readManifestFile from "@server/utils/readManifestFile";
 import { RedisPrefixHelper } from "@server/utils/RedisPrefixHelper";
+import { getRequestAppUrl, localizeAppUrl } from "@server/utils/requestUrl";
 import { isInvalidAppPath } from "@server/utils/url";
 import { loadPublicShare } from "@server/commands/shareLoader";
 import {
@@ -53,9 +54,6 @@ export interface AppRenderOptions {
 
 const readFile = util.promisify(fs.readFile);
 const entry = "app/index.tsx";
-const viteUrl = new URL(env.URL);
-viteUrl.port = String(env.vitePort);
-const viteHost = viteUrl.origin;
 
 let indexHtmlCache: Buffer | undefined;
 
@@ -188,14 +186,18 @@ export const renderApp = async (
     IntegrationHelper.getAnalyticsScriptSrc(options.analytics)
   );
 
+  const requestUrl = getRequestAppUrl(ctx);
+  const viteUrl = new URL(requestUrl);
+  viteUrl.port = String(env.vitePort);
+  const viteHost = viteUrl.origin;
+
   const { shareId } = ctx.params;
   const page = await readIndexFile();
   const environment = `
     <script nonce="${ctx.state.cspNonce}">
-      window.env = ${JSON.stringify(presentEnv(env, options)).replace(
-        /</g,
-        "\\u003c"
-      )};
+      window.env = ${JSON.stringify(
+        presentEnv(env, { ...options, url: requestUrl })
+      ).replace(/</g, "\\u003c")};
     </script>
   `;
 
@@ -376,13 +378,15 @@ export const renderShare = async (ctx: Context, next: Next) => {
       ctx.accepts("text/markdown", "text/html") === "text/markdown");
 
   if (prefersMarkdown && share && (document || collection)) {
+    const shareBaseUrl = localizeAppUrl(share.canonicalUrl, ctx);
+    const teamBaseUrl = localizeAppUrl(share.team.url, ctx);
     let markdown = await DocumentHelper.toMarkdown(document || collection!, {
       includeTitle: true,
       signedUrls: 86400, // 24 hours
       teamId: share.teamId,
       commonMark: true,
-      internalUrlBase: share.canonicalUrl,
-      applicationUrlBase: share.team.url,
+      internalUrlBase: shareBaseUrl,
+      applicationUrlBase: teamBaseUrl,
     });
 
     // Append child documents list if the share includes them
@@ -392,10 +396,7 @@ export const renderShare = async (ctx: Context, next: Next) => {
         : sharedTree;
 
       if (node?.children?.length) {
-        markdown += formatChildDocumentsAsMarkdown(
-          node.children,
-          share.canonicalUrl
-        );
+        markdown += formatChildDocumentsAsMarkdown(node.children, shareBaseUrl);
       }
     }
 
@@ -424,11 +425,14 @@ export const renderShare = async (ctx: Context, next: Next) => {
         ? team.name
         : undefined;
 
-  const avatarUrl =
+  const requestUrl = getRequestAppUrl(ctx);
+  const rawAvatarUrl =
     publicBranding && team?.avatarUrl
-      ? withBasePath((await team.publicAvatarUrl()) ?? "", env.basePath) ||
-        undefined
-      : undefined;
+      ? ((await team.publicAvatarUrl()) ?? "")
+      : "";
+  const avatarUrl = rawAvatarUrl
+    ? withBasePath(localizeAppUrl(rawAvatarUrl, ctx), env.basePath) || undefined
+    : undefined;
 
   // Only bots read the server-rendered content, so skip the render for others.
   const model = document || collection;
@@ -452,7 +456,7 @@ export const renderShare = async (ctx: Context, next: Next) => {
       (publicBranding && team?.description ? team.description : undefined),
     content,
     shortcutIcon: avatarUrl,
-    image: avatarUrl ? new URL(avatarUrl, env.URL).toString() : undefined,
+    image: avatarUrl ? new URL(avatarUrl, requestUrl).toString() : undefined,
     siteName: publicBranding && team?.name ? team.name : undefined,
     analytics,
     isShare: true,
@@ -478,7 +482,7 @@ router.get("{/*path}", async (ctx, next) => {
     return;
   }
 
-  return renderApp(ctx, next, await getWorkspaceRenderOptions(team));
+  return renderApp(ctx, next, await getWorkspaceRenderOptions(team, ctx));
 });
 
 export default router;

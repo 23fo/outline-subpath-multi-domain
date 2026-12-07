@@ -1,4 +1,4 @@
-import { isDatabaseUrl, isMailboxAddress } from "./validators";
+import { isAppUrlList, isDatabaseUrl, isMailboxAddress } from "./validators";
 
 describe("isDatabaseUrl", () => {
   const defaultOptions = {
@@ -320,5 +320,40 @@ describe("isMailboxAddress", () => {
     it("should reject a group address", () => {
       expect(isMailboxAddress("Group: user@example.com;")).toBe(false);
     });
+  });
+});
+
+describe("isAppUrlList", () => {
+  it("accepts a single valid URL", () => {
+    expect(isAppUrlList(["https://wiki.example.com"])).toBe(true);
+    expect(isAppUrlList(["https://wiki.example.com/outline"])).toBe(true);
+  });
+
+  it("accepts multiple URLs with different protocols/ports sharing the same base path", () => {
+    expect(
+      isAppUrlList([
+        "https://wiki.example.com/outline",
+        "http://10.0.0.5:3000/outline",
+        "https://internal.local:8443/outline/",
+      ])
+    ).toBe(true);
+  });
+
+  it("rejects empty lists or invalid URLs", () => {
+    expect(isAppUrlList([])).toBe(false);
+    expect(isAppUrlList(["https://wiki.example.com", "not-a-url"])).toBe(false);
+    expect(isAppUrlList(["ftp://wiki.example.com"])).toBe(false);
+  });
+
+  it("rejects URLs with mismatched base paths", () => {
+    expect(
+      isAppUrlList(["https://wiki.example.com/outline", "http://10.0.0.5:3000"])
+    ).toBe(false);
+    expect(
+      isAppUrlList([
+        "https://wiki.example.com/a",
+        "https://other.example.com/b",
+      ])
+    ).toBe(false);
   });
 });

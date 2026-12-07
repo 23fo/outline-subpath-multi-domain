@@ -1,5 +1,6 @@
 import type { Context, Next } from "koa";
 import env from "@server/env";
+import { getAllowedOrigins } from "@server/utils/requestUrl";
 
 /**
  * Middleware that sets the response headers that are needed when serving the
@@ -10,7 +11,7 @@ import env from "@server/env";
 export default function appHeaders() {
   // Sentry needs this header to report all performance metrics, see:
   // https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Timing-Allow-Origin
-  const timingOrigins = [new URL(env.URL).origin];
+  const timingOrigins = getAllowedOrigins();
 
   if (env.SENTRY_DSN) {
     timingOrigins.push("https://sentry.io");

@@ -14,7 +14,8 @@ import Logger from "@server/logging/Logger";
 import { Team } from "@server/models";
 import type { AuthenticationResult } from "@server/types";
 import { signIn } from "@server/utils/authentication";
-import { parseState } from "@server/utils/passport";
+import { getOAuthCallbackUrl, parseState } from "@server/utils/passport";
+import { getRequestAppUrl } from "@server/utils/requestUrl";
 
 /**
  * Validates that a host from the OAuth state is a trusted domain. For
@@ -58,6 +59,7 @@ export default function createMiddleware(providerName: string) {
       providerName,
       {
         session: false,
+        callbackURL: getOAuthCallbackUrl(ctx, providerName),
       },
       async (err, user, result: AuthenticationResult) => {
         if (err) {
@@ -105,7 +107,7 @@ export default function createMiddleware(providerName: string) {
             const url = new URL(
               env.isCloudHosted
                 ? `${reqProtocol}://${requestHost}${withBasePath(redirectPath, env.basePath)}`
-                : `${env.URL}${redirectPath}`
+                : `${getRequestAppUrl(ctx)}${redirectPath}`
             );
 
             return ctx.redirect(
