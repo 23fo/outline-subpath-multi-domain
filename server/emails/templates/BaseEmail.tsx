@@ -375,7 +375,8 @@ export default abstract class BaseEmail<
     content = await TextHelper.attachmentsToSignedUrls(
       content,
       team.id,
-      4 * Day.seconds
+      4 * Day.seconds,
+      team.url
     );
 
     if (content) {

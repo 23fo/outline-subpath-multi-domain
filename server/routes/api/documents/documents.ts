@@ -4,7 +4,7 @@ import fs from "fs-extra";
 import invariant from "invariant";
 import contentDisposition from "content-disposition";
 import Router from "@koa/router";
-import { escapeRegExp, has, remove, uniq } from "es-toolkit/compat";
+import { has, remove, uniq } from "es-toolkit/compat";
 import mime from "mime-types";
 import type { Order, ScopeOptions, WhereOptions } from "sequelize";
 import type { Filter } from "@shared/helpers/FilterHelper";
@@ -20,6 +20,7 @@ import {
   UserRole,
 } from "@shared/types";
 import { subtractDate } from "@shared/utils/date";
+import { createPathMatchPattern } from "@shared/utils/subpath";
 import slugify from "@server/utils/slugify";
 import { Day } from "@shared/utils/time";
 import documentCreator, {
@@ -1079,7 +1080,7 @@ router.post(
             });
 
             content = content.replace(
-              new RegExp(escapeRegExp(attachment.redirectUrl), "g"),
+              createPathMatchPattern(attachment.redirectUrl, env.basePath),
               encodeURI(reference)
             );
           }
@@ -1122,7 +1123,7 @@ router.post(
         zip.addBuffer(buffer, location, { mtime: attachment.updatedAt });
 
         content = content.replace(
-          new RegExp(escapeRegExp(attachment.redirectUrl), "g"),
+          createPathMatchPattern(attachment.redirectUrl, env.basePath),
           location
         );
       }

@@ -17,17 +17,19 @@ import parseImages from "@server/utils/parseImages";
 export class TextHelper {
   /**
    * Converts attachment urls in documents to signed equivalents that allow
-   * direct access without a session cookie
+   * direct access without a session cookie.
    *
-   * @param text The text either html or markdown which contains urls to be converted
-   * @param teamId The team context
-   * @param expiresIn The time that signed urls should expire (in seconds)
-   * @returns The replaced text
+   * @param text the text, either HTML or Markdown, containing URLs to convert.
+   * @param teamId the team context.
+   * @param expiresIn the time that signed URLs should expire (in seconds).
+   * @param baseUrl optional workspace base URL whose origin may prefix links.
+   * @returns the replaced text.
    */
   static async attachmentsToSignedUrls(
     text: string,
     teamId: string,
-    expiresIn = 3000
+    expiresIn = 3000,
+    baseUrl?: string
   ) {
     const attachmentIds = parseAttachmentIds(text);
     if (!attachmentIds.length) {
@@ -41,6 +43,28 @@ export class TextHelper {
       },
     });
 
+    const origins = new Set<string>();
+    try {
+      origins.add(new URL(env.URL).origin);
+    } catch (_err) {
+      // Ignore invalid env.URL
+    }
+    if (baseUrl) {
+      try {
+        origins.add(new URL(baseUrl).origin);
+      } catch (_err) {
+        // Ignore invalid optional baseUrl
+      }
+    }
+
+    const originPrefix =
+      origins.size > 0
+        ? `(?:${Array.from(origins).map(escapeRegExp).join("|")})?`
+        : "";
+    const basePathPrefix = env.basePath
+      ? `(?:${escapeRegExp(env.basePath)})?`
+      : "";
+
     await Promise.all(
       attachments.map(async (attachment) => {
         const signedUrl = await FileStorage.getSignedUrl(
@@ -49,7 +73,10 @@ export class TextHelper {
         );
 
         text = text.replace(
-          new RegExp(escapeRegExp(attachment.redirectUrl), "g"),
+          new RegExp(
+            `${originPrefix}${basePathPrefix}${escapeRegExp(attachment.redirectUrl)}`,
+            "g"
+          ),
           signedUrl
         );
       })

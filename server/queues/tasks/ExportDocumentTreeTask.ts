@@ -2,8 +2,10 @@ import path from "node:path";
 import { escapeRegExp } from "es-toolkit/compat";
 import type { ZipFile } from "yazl";
 import { errToString } from "@shared/utils/error";
+import { createPathMatchPattern } from "@shared/utils/subpath";
 import type { NavigationNode } from "@shared/types";
 import { FileOperationFormat } from "@shared/types";
+import env from "@server/env";
 import Logger from "@server/logging/Logger";
 import type { Collection } from "@server/models";
 import Attachment from "@server/models/Attachment";
@@ -183,18 +185,22 @@ export default abstract class ExportDocumentTreeTask extends ExportTask {
       );
 
       text = text.replace(
-        new RegExp(escapeRegExp(attachment.redirectUrl), "g"),
+        createPathMatchPattern(attachment.redirectUrl, env.basePath),
         encodeURI(reference)
       );
     }
 
     // Replace any internal links with relative paths to the document in the zip
-    const internalLinks = [
-      ...text.matchAll(/\/doc\/(?:[0-9a-zA-Z-_~]*-)?([a-zA-Z0-9]{10,15})/g),
-    ];
+    const docLinkPattern = env.basePath
+      ? new RegExp(
+          `(?:${escapeRegExp(env.basePath)})?(\\/doc\\/(?:[0-9a-zA-Z-_~]*-)?[a-zA-Z0-9]{10,15})`,
+          "g"
+        )
+      : /(\/doc\/(?:[0-9a-zA-Z-_~]*-)?[a-zA-Z0-9]{10,15})/g;
+    const internalLinks = [...text.matchAll(docLinkPattern)];
     internalLinks.forEach((match) => {
       const matchedLink = match[0];
-      const matchedDocPath = pathMap.get(matchedLink);
+      const matchedDocPath = pathMap.get(match[1]);
 
       if (matchedDocPath) {
         const relativePath = path.relative(textPathInZip, matchedDocPath);

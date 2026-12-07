@@ -1,6 +1,7 @@
 import type { MemoryHistory } from "history";
 import { createMemoryHistory } from "history";
 import { reaction } from "mobx";
+import sharedEnv from "@shared/env";
 import {
   closeSplitPane,
   getFocusedSplitPane,
@@ -248,6 +249,29 @@ describe("initSplitViewNavigation", () => {
 
     expect(click(anchor)).toBe(true);
     expect(getSplitPath(history.location.search)).toBeUndefined();
+  });
+
+  it("strips the configured base path before opening or rejecting split routes", () => {
+    const originalBasePath = sharedEnv.BASE_PATH;
+    sharedEnv.BASE_PATH = "/outline";
+
+    try {
+      anchor.href = "/outline/doc/other-doc?commentId=123";
+      expect(click(anchor)).toBe(false);
+      expect(getSplitPath(history.location.search)).toEqual(
+        "/doc/other-doc?commentId=123"
+      );
+
+      history = createMemoryHistory({ initialEntries: ["/doc/my-doc"] });
+      stop();
+      stop = initSplitViewNavigation(history);
+
+      anchor.href = "/outline/settings/members";
+      expect(click(anchor)).toBe(true);
+      expect(getSplitPath(history.location.search)).toBeUndefined();
+    } finally {
+      sharedEnv.BASE_PATH = originalBasePath;
+    }
   });
 
   it("follows external links", () => {

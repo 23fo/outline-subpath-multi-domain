@@ -4,6 +4,7 @@ import { action, observable } from "mobx";
 import queryString from "query-string";
 import { isMobile } from "@shared/utils/browser";
 import { isModKey } from "@shared/utils/keyboard";
+import { isPathInBasePath, withoutBasePath } from "@shared/utils/subpath";
 import Desktop from "./Desktop";
 
 /**
@@ -281,12 +282,17 @@ function splitViewPathFromClick(event: MouseEvent): string | undefined {
 
   if (
     anchor.origin !== window.location.origin ||
-    !isSplittablePath(anchor.pathname)
+    !isPathInBasePath(anchor.pathname)
   ) {
     return undefined;
   }
 
-  return `${anchor.pathname}${anchor.search}${anchor.hash}`;
+  const appPath = withoutBasePath(anchor.pathname);
+  if (!isSplittablePath(appPath)) {
+    return undefined;
+  }
+
+  return `${appPath}${anchor.search}${anchor.hash}`;
 }
 
 /**

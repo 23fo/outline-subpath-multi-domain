@@ -1,3 +1,4 @@
+import env from "@server/env";
 import HTMLHelper from "./HTMLHelper";
 
 describe("HTMLHelper", () => {
@@ -87,6 +88,26 @@ describe("HTMLHelper", () => {
         Buffer.from("")
       );
       expect(result).toBeNull();
+    });
+
+    it("should replace subpath-prefixed attachment URLs cleanly", () => {
+      const originalUrl = env.URL;
+      env.URL = "https://example.com/outline";
+
+      try {
+        const html = `<p><img src="/outline${redirectUrl}"></p>`;
+        const result = HTMLHelper.inlineImage(
+          html,
+          redirectUrl,
+          "image/png",
+          buffer
+        );
+        expect(result).toBe(
+          `<p><img src="data:image/png;base64,${buffer.toString("base64")}"></p>`
+        );
+      } finally {
+        env.URL = originalUrl;
+      }
     });
   });
 });

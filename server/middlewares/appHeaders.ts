@@ -10,7 +10,7 @@ import env from "@server/env";
 export default function appHeaders() {
   // Sentry needs this header to report all performance metrics, see:
   // https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Timing-Allow-Origin
-  const timingOrigins = [env.URL];
+  const timingOrigins = [new URL(env.URL).origin];
 
   if (env.SENTRY_DSN) {
     timingOrigins.push("https://sentry.io");

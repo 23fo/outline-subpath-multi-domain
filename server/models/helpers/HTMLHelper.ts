@@ -1,6 +1,6 @@
 import { initWasm, inline } from "@css-inline/css-inline-wasm";
-import { escapeRegExp } from "es-toolkit/compat";
 import fs from "fs-extra";
+import { createPathMatchPattern } from "@shared/utils/subpath";
 import env from "@server/env";
 
 let initialized = false;
@@ -37,7 +37,7 @@ export default class HTMLHelper {
     }
 
     return html.replace(
-      new RegExp(escapeRegExp(redirectUrl), "g"),
+      createPathMatchPattern(redirectUrl, env.basePath),
       `data:${contentType};base64,${buffer.toString("base64")}`
     );
   }
@@ -66,7 +66,7 @@ export default class HTMLHelper {
       return false;
     }
 
-    const pattern = new RegExp(escapeRegExp(redirectUrl), "g");
+    const pattern = createPathMatchPattern(redirectUrl, env.basePath);
     return (html.match(pattern)?.length ?? 0) === 1;
   }
 

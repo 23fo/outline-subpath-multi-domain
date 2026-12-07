@@ -31,7 +31,8 @@ export default function init(
   server: http.Server,
   serviceNames: string[]
 ) {
-  const path = "/realtime";
+  const path = `${env.basePath}/realtime`;
+  const appOrigin = new URL(env.URL).origin;
 
   // Websockets for events and non-collaborative documents
   const io = new IO.Server(server, {
@@ -42,7 +43,7 @@ export default function init(
     pingTimeout: 30000,
     cors: {
       // Included for completeness, though CORS does not apply to websocket transport.
-      origin: env.isCloudHosted ? "*" : env.URL,
+      origin: env.isCloudHosted ? "*" : appOrigin,
       methods: ["GET", "POST"],
     },
   });
@@ -66,10 +67,7 @@ export default function init(
       if (req.url?.startsWith(path) && ioHandleUpgrade) {
         // For on-premise deployments, ensure the websocket origin matches the deployed URL.
         // In cloud-hosted we support any origin for custom domains.
-        if (
-          !env.isCloudHosted &&
-          (!req.headers.origin || !env.URL.startsWith(req.headers.origin))
-        ) {
+        if (!env.isCloudHosted && req.headers.origin !== appOrigin) {
           rejectUpgrade(socket);
           return;
         }

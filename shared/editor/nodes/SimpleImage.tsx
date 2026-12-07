@@ -10,6 +10,7 @@ import { TextSelection, NodeSelection } from "prosemirror-state";
 import * as React from "react";
 import type { Primitive } from "utility-types";
 import { getEventFiles } from "../../utils/files";
+import { normalizeResourceUrlForStorage } from "../../utils/resourceUrl";
 import { sanitizeImageSrc } from "../../utils/urls";
 import { AttachmentValidation } from "../../validations";
 import type { Options } from "../commands/insertFiles";
@@ -59,7 +60,7 @@ export default class SimpleImage extends Node {
           getAttrs: (dom: HTMLDivElement) => {
             const img = dom.getElementsByTagName("img")[0];
             return {
-              src: img?.getAttribute("src"),
+              src: normalizeResourceUrlForStorage(img?.getAttribute("src")),
               alt: img?.getAttribute("alt"),
               title: img?.getAttribute("title"),
             };
@@ -68,7 +69,7 @@ export default class SimpleImage extends Node {
         {
           tag: "img",
           getAttrs: (dom: HTMLImageElement) => ({
-            src: dom.getAttribute("src"),
+            src: normalizeResourceUrlForStorage(dom.getAttribute("src")),
             alt: dom.getAttribute("alt"),
             title: dom.getAttribute("title"),
           }),

@@ -2,6 +2,7 @@ import * as React from "react";
 import { Link } from "react-router-dom";
 import { richExtensions } from "@shared/editor/nodes";
 import type { UnfurlResourceType, UnfurlResponse } from "@shared/types";
+import { withoutBasePath } from "@shared/utils/subpath";
 import Editor from "~/components/Editor";
 import Flex from "~/components/Flex";
 import ErrorBoundary from "../ErrorBoundary";
@@ -76,11 +77,13 @@ const HoverPreviewDocument = observer(
       );
     }
 
+    const isRootRelative = url.startsWith("/") && !url.startsWith("//");
+    const destination = isRootRelative
+      ? url
+      : `${withoutBasePath(parsedUrl.pathname)}${parsedUrl.search}${parsedUrl.hash}`;
+
     return (
-      <Preview
-        as={Link}
-        to={`${parsedUrl.pathname}${parsedUrl.search}${parsedUrl.hash}`}
-      >
+      <Preview as={Link} to={destination}>
         {content}
       </Preview>
     );

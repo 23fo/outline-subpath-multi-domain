@@ -7,6 +7,7 @@ import {
 } from "passport-oauth2";
 import { Client } from "@shared/types";
 import { parseDomain } from "@shared/utils/domains";
+import { withBasePath } from "@shared/utils/subpath";
 import env from "@server/env";
 import { AuthenticationError } from "@server/errors";
 import Logger from "@server/logging/Logger";
@@ -103,7 +104,7 @@ export default function createMiddleware(providerName: string) {
             );
             const url = new URL(
               env.isCloudHosted
-                ? `${reqProtocol}://${requestHost}${redirectPath}`
+                ? `${reqProtocol}://${requestHost}${withBasePath(redirectPath, env.basePath)}`
                 : `${env.URL}${redirectPath}`
             );
 
